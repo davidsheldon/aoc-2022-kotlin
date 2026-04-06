@@ -4,13 +4,28 @@ import aoc2024.covers
 import aoc2024.intersects
 import aoc2024.size
 import aoc2024.toBlocksOfLines
-import utils.InputUtils
-import kotlin.time.measureTime
+import utils.Day
+
+class Day05 : Day(2025, 5) {
+    override fun part1(input: List<String>): Long {
+        val blocks = input.toBlocksOfLines().toList()
+        if (blocks.size < 2) return 0L
+        val (ranges, ingredients) = blocks
+
+        val fresh = ranges.map { it.toLongRange() }
+        return ingredients.map { it.toLong() }.count { i -> fresh.any { r -> r.contains(i) } }.toLong()
+    }
+
+    override fun part2(input: List<String>): Long {
+        val fresh = input.toBlocksOfLines().first().map { it.toLongRange() }
+        return fresh.asSequence().simplify().sumOf { it.size() }
+    }
+}
 
 fun Sequence<LongRange>.simplify(): Sequence<LongRange> {
     val byStart = this.sortedBy { it.first }
-
     val i = byStart.iterator()
+    if (!i.hasNext()) return emptySequence()
     var current = i.next()
     return sequence {
         while (i.hasNext()) {
@@ -21,16 +36,17 @@ fun Sequence<LongRange>.simplify(): Sequence<LongRange> {
             if (current intersects next) {
                 current = current.first..next.last
             } else {
-                yield (current)
+                yield(current)
                 current = next
             }
         }
-        yield (current)
+        yield(current)
     }
 }
 
 fun main() {
-        val testInput = """
+    val day = Day05()
+    val testInput = """
 3-5
 10-14
 16-20
@@ -43,33 +59,10 @@ fun main() {
 17
 32""".trimIndent().split("\n")
 
-
-
-    fun part1(input: List<String>): Long {
-        val (ranges,ingredients) = input.toBlocksOfLines().toList()
-
-        val fresh = ranges.map { it.toLongRange() }
-        return ingredients.map { it.toLong() }.count { i -> fresh.any { r -> r.contains(i) } }.toLong()
-
-    }
-
-
-    fun part2(input: List<String>): Long {
-        val fresh = input.toBlocksOfLines().first().map { it.toLongRange() }
-
-        return fresh.asSequence().simplify().sumOf { it.size()}
-    }
-
-    // test if implementation meets criteria from the description, like:
-    val testValue = part1(testInput)
-    println(testValue)
-    println(part2(testInput))
+    val testValue = day.part1(testInput)
+    println("Test Part 1: $testValue")
     check(testValue == 3L)
+    println("Test Part 2: ${day.part2(testInput)}")
 
-    val puzzleInput = InputUtils.downloadAndGetLines(2025, 5)
-    val input = puzzleInput.toList()
-
-    println(measureTime { println(part1(input)) })
-    println(measureTime { println(part2(input)) })
-
+    day.run()
 }

@@ -2,5 +2,5 @@
 .idea
 build
 src/**/*.txt
-/src/main/resources/secret.properties
-/aoc2024/resources/secret.properties
+**/resources/secret.properties
+**/out/
