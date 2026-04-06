@@ -29,10 +29,10 @@ private class Topo(val input: List<String>): ArrayAsSurface(input) {
     fun trailheads() = indexed().filter { (_, c) -> c == '0' }.map { it.first }
     fun nextFrom(c: Coordinates): Sequence<Coordinates> {
         val height = at(c)
-        if (height == '9')
-            return emptySequence<Coordinates>()
+        return if (height == '9')
+            emptySequence()
         else
-            return c.adjacent().filter { coordinates -> checkedAt(coordinates) == height + 1 }
+            c.adjacent().filter { coordinates -> checkedAt(coordinates) == height + 1 }
     }
     fun scoreTrailhead(c: Coordinates) = bfs(c) { nextFrom(it) }
         .count { coordinates -> at(coordinates) == '9' }

@@ -45,7 +45,7 @@ private class Map01(input: List<String>): ArrayAsSurface(input) {
         val area = coords.size
         if (area == 1) return 4
 
-        val edgesPerCoordinate = coords.associate { c -> c to listOf(N, S, E, W).filter { !coords.contains(c.move(it))  } }
+        val edgesPerCoordinate = coords.associateWith { c -> listOf(N, S, E, W).filter { !coords.contains(c.move(it))  } }
 
         val sides = edgesPerCoordinate.entries.sumOf { (c, dirs) ->
             dirs.sumOf { d ->
@@ -110,7 +110,7 @@ private class Map01(input: List<String>): ArrayAsSurface(input) {
         // Find a corner, walk around until we're back at the start, counting corners
         val topLeft = coords.minOf { it }
         val letter = at(topLeft)
-        var heading: Direction = utils.E
+        var heading: Direction = E
         var location = topLeft
 
         do {
@@ -127,7 +127,7 @@ private class Map01(input: List<String>): ArrayAsSurface(input) {
             else {
                 location = location.move(heading)
             }
-        } while (heading != utils.E || location != topLeft)
+        } while (heading != E || location != topLeft)
         // TODO: Deal with holes in the middle
         println("Scoring $letter ($area * $sides) ")//- $coords")
         return (area * sides).toLong()
@@ -147,7 +147,7 @@ private class Map01(input: List<String>): ArrayAsSurface(input) {
 
     fun merge(a: Coordinates, b: Coordinates) {
         if (connectedAreas[a]?.contains(b) != false) return
-        val merged = (connectedAreas[a] ?: emptySet<Coordinates>()) + (connectedAreas[b] ?: emptySet())
+        val merged = (connectedAreas[a] ?: emptySet()) + (connectedAreas[b] ?: emptySet())
         merged.forEach { m -> connectedAreas[m] = merged  }
     }
 

@@ -35,7 +35,7 @@ fun main() {
         return generateSequence(Guard(start, N)) { guard ->
             when(guard.inFront(map)) {
                 '#' -> guard.turn()
-                ' ' -> null;
+                ' ' -> null
                 else -> guard.move()
             }
         }.onEach { guard ->

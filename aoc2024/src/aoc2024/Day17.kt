@@ -89,7 +89,7 @@ Program: 0,3,5,4,3,0""".trimIndent().split("\n")
         //
         fun aOut(a: Long): Int {
             var b = (a and 7) xor 1
-            var c = (a/(2.0.pow(b.toDouble()))).toLong()
+            val c = (a/(2.0.pow(b.toDouble()))).toLong()
             b = b xor 4
             b = b xor c
             return (b and 0x7).toInt()
@@ -159,6 +159,6 @@ private fun initialCpu(input: List<String>): CPU {
     val (a, b, c) = regs.map { it.split(": ")[1].toLong() }
     val state = State(a, b, c, 0)
     val program = prog[0].substringAfter(": ").split(",").map { it.toInt() }
-    var cpu = CPU(state, program)
+    val cpu = CPU(state, program)
     return cpu
 }

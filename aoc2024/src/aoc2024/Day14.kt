@@ -32,7 +32,7 @@ p=9,5 v=-3,-3""".trimIndent().split("\n")
 
 
     fun part1(input: List<String>, w: Int = 101, h: Int = 103): Long {
-        var robots = input.parsedBy(lineParser) {
+        val robots = input.parsedBy(lineParser) {
             val (px,py, vx, vy) = it.destructured
             Robot(Coordinates(px.toInt(), py.toInt()), Coordinates(vx.toInt(), vy.toInt()))
         }.toList()
@@ -52,7 +52,7 @@ p=9,5 v=-3,-3""".trimIndent().split("\n")
 
 
     fun part2(input: List<String>, w: Int = 101, h: Int = 103): Long {
-        var robots = input.parsedBy(lineParser) {
+        val robots = input.parsedBy(lineParser) {
             val (px,py, vx, vy) = it.destructured
             Robot(Coordinates(px.toInt(), py.toInt()), Coordinates(vx.toInt(), vy.toInt()))
         }.toList()

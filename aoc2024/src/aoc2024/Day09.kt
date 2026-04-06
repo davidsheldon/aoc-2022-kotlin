@@ -72,7 +72,7 @@ fun main() {
             }
             if (endIndex < index) break
             total += index * file
-            index=index+1
+            index += 1
         }
 
 

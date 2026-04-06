@@ -108,13 +108,13 @@ fun main() {
     fun part1(input: List<String>): Long {
         val map = Map16(input)
 
-        val costs = map.calculateCosts({ pos, score ->
+        val costs = map.calculateCosts { pos, score ->
             listOf(
                 pos.copy(loc = pos.loc.move(pos.dir)) to score + 1,
                 pos.copy(dir = pos.dir.turnLeft()) to score + 1000,
                 pos.copy(dir = pos.dir.turnRight()) to score + 1000
             ).filter { map.checkedAt(it.first.loc) != '#' }
-        })
+        }
         return map.minimumCost(costs).toLong()
     }
 
@@ -122,13 +122,13 @@ fun main() {
     fun part2(input: List<String>): Long {
         val map = Map16(input)
 
-        val costs = map.calculateCosts({ pos, score ->
+        val costs = map.calculateCosts { pos, score ->
             listOf(
                 pos.copy(loc = pos.loc.move(pos.dir)) to score + 1,
                 pos.copy(dir = pos.dir.turnLeft()) to score + 1000,
                 pos.copy(dir = pos.dir.turnRight()) to score + 1000
             ).filter { map.checkedAt(it.first.loc) != '#' }
-        })
+        }
         val previousFunc = { pos: GridPosition, score: Int ->
             listOf(
                 pos.copy(loc = pos.loc.move(pos.dir.opposite())) to score - 1,

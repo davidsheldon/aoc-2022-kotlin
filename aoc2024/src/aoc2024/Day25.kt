@@ -46,9 +46,9 @@ fun main() {
 #####""".trimIndent().split("\n")
 
 
-    open class LK(heights: List<Int>) {}
-    data class Lock(val heights: List<Int>): LK(heights) {}
-    data class Key(val heights: List<Int>): LK(heights) {}
+    open class LK(heights: List<Int>)
+    data class Lock(val heights: List<Int>): LK(heights)
+    data class Key(val heights: List<Int>): LK(heights)
 
     fun part1(input: List<String>): Long {
         val all = input.toBlocksOfLines().map { block ->

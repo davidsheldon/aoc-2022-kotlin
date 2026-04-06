@@ -43,8 +43,8 @@ MXMXAXMASX""".trimIndent().split("\n")
             .filter { (_, c) -> c == 'A' }
             .filter { (coord, _) ->  possibleBox.contains(coord) }
             .filter { (coord, _) ->
-                var word1 = wordSearch.charsFrom(coord.move(CompassPoint.NW), CompassPoint.SE, 3)
-                var word2 = wordSearch.charsFrom(coord.move(CompassPoint.SW), CompassPoint.NE, 3)
+                val word1 = wordSearch.charsFrom(coord.move(CompassPoint.NW), CompassPoint.SE, 3)
+                val word2 = wordSearch.charsFrom(coord.move(CompassPoint.SW), CompassPoint.NE, 3)
                 possibleWords.containsAll(listOf(word1, word2))
             }
             .count().toLong()

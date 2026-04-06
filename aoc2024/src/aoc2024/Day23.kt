@@ -3,7 +3,7 @@ package aoc2024
 import utils.InputUtils
 
 
-private class Graph(val input: List<String>) {
+private class Graph(input: List<String>) {
     val edges = input.map {
         val (a,b) = it.split('-')
         a to b

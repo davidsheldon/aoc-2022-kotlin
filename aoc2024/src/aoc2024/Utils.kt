@@ -37,7 +37,7 @@ fun String.md5(): String = BigInteger(1, MessageDigest.getInstance("MD5").digest
 
 
 fun <T> Sequence<T>.splitBy(predicate: (T) -> Boolean): Sequence<List<T>> {
-    val seq = this;
+    val seq = this
     if (!seq.iterator().hasNext())
         return emptySequence()
     return sequence {
@@ -237,7 +237,7 @@ typealias Matrix=Array<IntArray>
 fun Matrix.rotate(): Matrix {
     val w = get(0).size
     val rotated = Array(w) { IntArray(size) }
-    for(i in 0 until size) {
+    for(i in indices) {
         for(j in 0 until w) {
             rotated[j][i] = this[i][j]
         }
@@ -262,7 +262,7 @@ fun multiplyMatrices(matrix1: Matrix, matrix2: Matrix): Matrix {
     return product
 }
 fun matrixPower(matrix1: Matrix, n:Int) = (1..<n).fold(matrix1) { acc, _ -> multiplyMatrices(acc, matrix1) }
-fun Matrix.trace() = (0..<size).sumOf { get(it)[it] }
+fun Matrix.trace() = indices.sumOf { this[it][it] }
 
 class DisjointSets<T> {
     val parents = mutableMapOf<T,T>()
