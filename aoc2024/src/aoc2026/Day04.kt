@@ -1,10 +1,7 @@
 package aoc2026
 
-import utils.ArrayAsSurface
-import utils.Coordinates
 import utils.Day
 import kotlin.math.max
-import kotlin.math.min
 
 class Day04 : Day(2026, 4) {
     override fun part1(input: List<String>): Long {
@@ -13,7 +10,7 @@ class Day04 : Day(2026, 4) {
     }
 
     fun lengthForBarcode(code: String): Int {
-        val colors = code.indices.groupBy { code[it] }.filterKeys { it != '?' }
+        val colors = code.toCharArray().distinct().filter { it != '?' }
         val minLength = max(1, colors.size)
         println("Minimum length: $minLength")
         var length = minLength
@@ -26,10 +23,9 @@ class Day04 : Day(2026, 4) {
         return length
     }
 
-    fun isPossible(code: String, length: Int): Boolean {
-        val pattern = code.subSequence(0, length).toString().toCharArray()
-        val padded = code.padEnd(code.length + (length - code.length % length) % length , '?')
-        for(compare in padded.chunkedSequence(length)) {
+    fun isPossible(barcode: String, prefixLength: Int): Boolean {
+        val pattern = barcode.subSequence(0, prefixLength).toString().toCharArray()
+        for(compare in barcode.chunkedSequence(prefixLength)) {
             // Compare pattern and compare 1 character at a time.
             for (n in compare.indices) {
                 if (pattern[n] != compare[n]) {
