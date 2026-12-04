@@ -13,36 +13,29 @@ class Day04 : Day(2025, 4) {
     override fun part2(input: List<String>): Long {
         val map = ArrayAsSurface(input)
         val rolls = map.findAll { it == '@' }.toSet()
-        val adjacent =
-            rolls.associateWith { it.adjacentIncludeDiagonal().filter { c -> rolls.contains(c) }.toMutableSet() }.toMutableMap()
+        val adjacent = rolls.associateWith { r ->
+            r.adjacentIncludeDiagonal().filter { it in rolls }.toMutableSet()
+        }.toMutableMap()
 
-        do {
-            val toRemove = adjacent.entries.firstOrNull { (_, v) -> v.size < 4 }
-            if (toRemove == null) break
+        fun removeEntry(key: Coordinates) {
+            val adjacency = adjacent.remove(key) ?: return
+            adjacency.forEach { k ->
+                adjacent[k]?.let {
+                    it.remove(key)
+                    if (it.size < 4) removeEntry(k)
+                }
+            }
+        }
 
-            removeEntry(toRemove.key, adjacent)
-        } while (true)
+        while (true) {
+            val toRemove = adjacent.entries.firstOrNull { it.value.size < 4 } ?: break
+            removeEntry(toRemove.key)
+        }
         return (rolls.size - adjacent.size).toLong()
     }
 
     private fun canMove(coord: Coordinates, map: ArrayAsSurface): Boolean =
         coord.adjacentIncludeDiagonal().count { map.checkedAt(it) == '@' } < 4
-
-    private fun removeEntry(
-        key: Coordinates,
-        adjacent: MutableMap<Coordinates, MutableSet<Coordinates>>,
-    ) {
-        val adjacency = adjacent.remove(key) ?: return
-        adjacency.forEach { k ->
-            val entry = adjacent[k]
-            if (entry != null) {
-                entry.remove(key)
-                if (entry.size < 4) {
-                    removeEntry(k, adjacent)
-                }
-            }
-        }
-    }
 }
 
 fun main() {

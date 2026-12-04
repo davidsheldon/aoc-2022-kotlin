@@ -47,14 +47,13 @@ class Day08 : Day(2025, 8) {
 
     private fun parse(input: List<String>): Pair<List<Point3d>, List<Map.Entry<Pair<Point3d, Point3d>, Long>>> {
         val points = input.map { it.toPoint3d() }
-        val distances: Map<Pair<Point3d, Point3d>, Long> = points.indices.flatMap { a ->
-            (a + 1..<points.size).map { b ->
+        val distances = points.indices.flatMap { a ->
+            (a + 1 until points.size).map { b ->
                 (points[a] to points[b]) to distance(points[a], points[b])
             }
         }.toMap()
 
-        val allJoints = distances.entries.sortedBy { it.value }
-        return Pair(points, allJoints)
+        return points to distances.entries.sortedBy { it.value }
     }
 }
 

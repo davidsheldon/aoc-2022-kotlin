@@ -99,6 +99,8 @@ data class Coordinates(val x: Int = 0, val y : Int = 0): Comparable<Coordinates>
 
     fun crossProduct(other: Coordinates) = x*other.y - y*other.x
 
+    fun rotate90() = Coordinates(y, -x)
+
     override fun compareTo(other: Coordinates): Int = compareBy(Coordinates::y, Coordinates::x).compare(this, other)
 
 }
@@ -239,8 +241,8 @@ open class ArrayAsSurface(val points: List<String>) {
     fun get(c: Coordinates) = at(c)
     fun checkedAt(c: Coordinates, default: Char = ' ') = if(inBounds(c)) { at(c) } else { default }
 
-    fun getHeight() = points.size
-    fun getWidth() = points[0].length
+    val height get() = points.size
+    val width get() = points[0].length
 
 
     fun bottomRight() = bounds.br

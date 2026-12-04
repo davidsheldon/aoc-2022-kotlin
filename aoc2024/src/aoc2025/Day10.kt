@@ -14,63 +14,50 @@ data class LightPuzzle(
     val wirings: List<List<Int>>,
     val joltages: List<Int>
 ) {
-    var targetBits: Long =
-        target.mapIndexed { index, bit ->
-            if (bit == '#') {
-                1L shl index
-            } else {
-                0L
-            }
-        }.reduce { acc, l -> acc.or(l) }
+    private val targetBits: Long =
+        target.mapIndexed { index, bit -> if (bit == '#') 1L shl index else 0L }.sum()
 
-    val wiringsBits = wirings.map {
-        it.map { idx -> 1L shl idx }.reduce { acc, l -> acc.or(l) }
+    private val wiringsBits = wirings.map {
+        it.map { idx -> 1L shl idx }.sum()
     }
 
     override fun toString(): String = "[$targetBits] $wirings {$joltages}"
 
-    fun minSwitchesForBits(): Int {
-        return allSwitchesForBits(targetBits).minOfOrNull { it.countOneBits() } ?: 0
-    }
+    fun minSwitchesForBits(): Int =
+        allSwitchesForBits(targetBits).minOfOrNull { it.countOneBits() } ?: 0
 
-    fun allSwitchesForBits(targetLights: Long = targetBits): Sequence<Int> {
-        return sequence {
-            (0..<(1 shl wiringsBits.size)).forEach { bits ->
-                val lights = wiringsBits.mapIndexed { index, mask -> if ((1 shl index).and(bits) > 0) mask else 0 }
-                    .fold(0L) { a, b -> a.xor(b) }
-                if (lights == targetLights) {
-                    yield(bits)
-                }
-            }
+    fun allSwitchesForBits(targetLights: Long = targetBits): Sequence<Int> = sequence {
+        for (bits in 0 until (1 shl wiringsBits.size)) {
+            val lights = wiringsBits.withIndex()
+                .filter { (bits shr it.index) and 1 != 0 }
+                .fold(0L) { acc, entry -> acc xor entry.value }
+            if (lights == targetLights) yield(bits)
         }
     }
 
-    fun subtractSwitch(switchIndex: Int, jolts: List<Int>): List<Int> =
+    private fun subtractSwitch(switchIndex: Int, jolts: List<Int>): List<Int> =
         jolts.mapIndexed { i, j -> if (i in wirings[switchIndex]) j - 1 else j }
 
-    fun List<Int>.div2() = map { it / 2 }
+    private fun List<Int>.div2() = map { it / 2 }
 
     fun bifurcate(joltages: List<Int>, cache: MutableMap<List<Int>, Int> = mutableMapOf()): Int {
-        if (joltages in cache) return cache[joltages]!!
-        if (joltages.all { it == 0 }) {
-            cache[joltages] = 0
-            return 0
-        }
-        val odds = joltages.indices.filter { joltages[it] % 2 == 1 }
-        val oddsBits = odds.map { 1L shl it }.fold(0L) { acc, l -> acc.or(l) }
+        cache[joltages]?.let { return it }
+        if (joltages.all { it == 0 }) return 0
+
+        val oddsBits = joltages.indices
+            .filter { joltages[it] % 2 != 0 }
+            .sumOf { 1L shl it }
 
         val allSwitches = allSwitchesForBits(oddsBits).toList()
         if (allSwitches.isEmpty()) return 100000
 
-        val ret = allSwitches.minOf { sw ->
+        return allSwitches.minOf { sw ->
             val newJoltages = wirings.indices
-                .filter { (1 shl it).and(sw) > 0 }
+                .filter { (sw shr it) and 1 != 0 }
                 .fold(joltages) { acc, idx -> subtractSwitch(idx, acc) }
-            if (newJoltages.any { it < 0 }) return@minOf 100000
-            sw.countOneBits() + (2 * bifurcate(newJoltages.div2(), cache))
-        }
-        cache[joltages] = ret
-        return ret
+            if (newJoltages.any { it < 0 }) 100000
+            else sw.countOneBits() + (2 * bifurcate(newJoltages.div2(), cache))
+        }.also { cache[joltages] = it }
     }
 }
 

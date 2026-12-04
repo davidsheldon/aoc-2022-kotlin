@@ -22,26 +22,22 @@ class Day05 : Day(2025, 5) {
     }
 }
 
-fun Sequence<LongRange>.simplify(): Sequence<LongRange> {
-    val byStart = this.sortedBy { it.first }
-    val i = byStart.iterator()
-    if (!i.hasNext()) return emptySequence()
+fun Sequence<LongRange>.simplify(): Sequence<LongRange> = sequence {
+    val i = sortedBy { it.first }.iterator()
+    if (!i.hasNext()) return@sequence
     var current = i.next()
-    return sequence {
-        while (i.hasNext()) {
-            val next = i.next()
-            if (current covers next) {
-                continue
-            }
-            if (current intersects next) {
-                current = current.first..next.last
-            } else {
+    while (i.hasNext()) {
+        val next = i.next()
+        when {
+            current covers next -> continue
+            current intersects next -> current = current.first..next.last
+            else -> {
                 yield(current)
                 current = next
             }
         }
-        yield(current)
     }
+    yield(current)
 }
 
 fun main() {

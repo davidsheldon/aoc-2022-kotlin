@@ -45,47 +45,38 @@ class Day02 : Day(2025, 2) {
         else -> log10(toDouble()).toInt() + 1
     }
 
-    private fun tenToPow(i: Int): Long = 10.toDouble().pow(i).toLong()
+    private fun tenToPow(i: Int): Long = 10.0.pow(i).toLong()
 
     private fun isInvalid(id: Long): Boolean {
         val len = id.length()
-        if (len % 2 == 1) return false
-        val half = len / 2
-        val factor = tenToPow(half)
+        if (len % 2 != 0) return false
+        val factor = tenToPow(len / 2)
         return (id % factor) == (id / factor)
     }
 
-    private fun runIt(input: String, filter: Predicate<String>): Long {
-        val inputs: Sequence<String> = input.split(",").asSequence().flatMap {
-            val range = it.toLongRange()
-            range.asSequence().map { it.toString() }
-        }
-        return inputs.filter { filter.test(it) }.sumOf { it.toLong() }
-    }
+    private fun runIt(input: String, filter: (String) -> Boolean): Long =
+        input.split(",").asSequence().flatMap {
+            it.toLongRange().asSequence().map(Long::toString)
+        }.filter(filter).sumOf(String::toLong)
 
-    private fun sumInvalidInRangeUsingFilter(filter: Predicate<Long>): (LongRange) -> Long = { range: LongRange ->
-        range.filter { filter.test(it) }.sum()
+    private fun sumInvalidInRangeUsingFilter(filter: (Long) -> Boolean): (LongRange) -> Long = { range ->
+        range.filter(filter).sum()
     }
 
     private fun LongRange.intersectRange(lr: LongRange): LongRange {
-        val l = first.coerceAtLeast(lr.first)
-        val r = last.coerceAtMost(lr.last)
-        if (r < l) return LongRange.EMPTY
-        return l..r
+        val l = maxOf(first, lr.first)
+        val r = minOf(last, lr.last)
+        return if (r < l) LongRange.EMPTY else l..r
     }
 
-    private fun splitRange(range: LongRange): List<LongRange> {
-        return (range.first.length()..range.last.length())
+    private fun splitRange(range: LongRange): List<LongRange> =
+        (range.first.length()..range.last.length())
             .map { tenToPow(it - 1) }
-            .map { range.intersectRange(it..<(10 * it)) }
-            .filter { !it.isEmpty() }
-    }
+            .map { range.intersectRange(it until (10 * it)) }
+            .filterNot { it.isEmpty() }
 
-    private fun duplicate(prefix: Long, factor: Long, times: Int): Long {
-        var total = 0L
-        repeat(times) { total = (total * factor) + prefix }
-        return total
-    }
+    private fun duplicate(prefix: Long, factor: Long, times: Int): Long =
+        (1..times).fold(0L) { total, _ -> (total * factor) + prefix }
 
     private fun sumInvalidInRangeP2(range: LongRange, debug: Boolean = false): Long {
         if (debug) println(range)
@@ -99,31 +90,26 @@ class Day02 : Day(2025, 2) {
             .flatMap { size ->
                 val factor = tenToPow(size)
                 val times = len / size
-                (tenToPow(size - 1)..<factor).map { duplicate(it, factor, times) }
-                    .filter { range.contains(it) }
+                (tenToPow(size - 1) until factor).map { duplicate(it, factor, times) }
+                    .filter { it in range }
             }.distinct()
         if (debug) println(invalid)
         return invalid.sum()
     }
 
-    private fun runLongSum(input: String, sumFunction: (LongRange) -> Long): Long {
-        val inputs: List<Long> = input.split(",").map {
-            sumFunction(it.toLongRange())
-        }
-        return inputs.sum()
-    }
+    private fun runLongSum(input: String, sumFunction: (LongRange) -> Long): Long =
+        input.split(",").sumOf { sumFunction(it.toLongRange()) }
 
-    private fun runItLong(input: String, filter: Predicate<Long>): Long =
+    private fun runItLong(input: String, filter: (Long) -> Boolean): Long =
         runLongSum(input, sumInvalidInRangeUsingFilter(filter))
 
     private fun isInvalid2(id: Long): Boolean {
         val len = id.length()
         return (1..len / 2)
-            .filter { n -> len % n == 0 }
+            .filter { len % it == 0 }
             .any { n ->
                 val factor = tenToPow(n)
                 val first = id % factor
-
                 var remainder = id / factor
                 while (remainder > 0) {
                     if (remainder % factor != first) return@any false
@@ -133,16 +119,14 @@ class Day02 : Day(2025, 2) {
             }
     }
 
-    private fun isValid2(id: String): Boolean {
-        return !
+    private fun isValid2(id: String): Boolean =
         (1..id.length / 2)
             .filter { id.length % it == 0 }
-            .any { n ->
-                (0..<n).all { i ->
-                    (i..<id.length step n).all { j -> id[i] == id[j] }
+            .none { n ->
+                (0 until n).all { i ->
+                    (i until id.length step n).all { j -> id[i] == id[j] }
                 }
             }
-    }
 }
 
 fun main() {

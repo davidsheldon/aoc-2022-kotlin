@@ -14,16 +14,15 @@ class Day03 : Day(2025, 3) {
     private fun joltage(bank: String): Int {
         val first = bank.dropLast(1).max()
         val firstPos = bank.indexOf(first)
-        val last = bank.substring(firstPos + 1).max()
-        return "$first$last".toInt()
+        val second = bank.substring(firstPos + 1).max()
+        return "$first$second".toInt()
     }
 
     private fun bigJoltage(bank: String, digits: Int): String {
-        if (digits == 2) return joltage(bank).toString()
+        if (digits == 1) return bank.max().toString()
         val first = bank.dropLast(digits - 1).max()
         val firstPos = bank.indexOf(first)
-        val last = bank.substring(firstPos + 1)
-        return "$first${bigJoltage(last, digits - 1)}"
+        return first + bigJoltage(bank.substring(firstPos + 1), digits - 1)
     }
 }
 

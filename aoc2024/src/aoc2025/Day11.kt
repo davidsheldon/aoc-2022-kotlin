@@ -32,14 +32,13 @@ class Day11 : Day(2025, 11) {
         start: String,
         end: String,
         exclude: String? = null,
-        cache: MutableMap<Pair<String, String>, Long> = mutableMapOf()
+        cache: MutableMap<String, Long> = mutableMapOf()
     ): Long {
-        if (cache.containsKey(start to end)) return cache[start to end]!!
         if (start == end) return 1
         if (start == exclude) return 0
-        val ret = links[start]?.sumOf { waysFrom(links, it, end, exclude, cache) } ?: 0
-        cache[start to end] = ret
-        return ret
+        cache[start]?.let { return it }
+        return (links[start]?.sumOf { waysFrom(links, it, end, exclude, cache) } ?: 0L)
+            .also { cache[start] = it }
     }
 }
 

@@ -71,16 +71,15 @@ class Day09 : Day(2025, 9) {
     }
 
     private fun Pair<Coordinates, Coordinates>.edges(): List<Edge> {
-        val tl = Coordinates(min(first.x, second.x), min(first.y, second.y))
-        val br = Coordinates(max(first.x, second.x), max(first.y, second.y))
-        val bl = Coordinates(tl.x, br.y)
-        val tr = Coordinates(br.x, tl.y)
-        return listOf(
-            tl to tr,
-            bl to br,
-            tr to br,
-            bl to tl
-        )
+        val minX = minOf(first.x, second.x)
+        val maxX = maxOf(first.x, second.x)
+        val minY = minOf(first.y, second.y)
+        val maxY = maxOf(first.y, second.y)
+        val tl = Coordinates(minX, minY)
+        val br = Coordinates(maxX, maxY)
+        val bl = Coordinates(minX, maxY)
+        val tr = Coordinates(maxX, minY)
+        return listOf(tl to tr, bl to br, tr to br, bl to tl)
     }
 }
 

@@ -4,36 +4,28 @@ import utils.Day
 
 class Day01 : Day(2025, 1) {
 
-    private fun positions(input: List<String>): List<Int> {
-        val seq = input.runningFold(50) { pos, op ->
-            val multiple = if (op[0] == 'L') {
-                -1
-            } else {
-                1
-            }
-            val move = op.substring(1).toInt() * multiple
-            (pos + move) % 100
+    private fun positions(input: List<String>): List<Int> =
+        input.runningFold(50) { pos, op ->
+            val move = op.substring(1).toInt() * if (op[0] == 'L') -1 else 1
+            (pos + move).mod(100)
         }
-        return seq
-    }
 
-    override fun part1(input: List<String>): Long {
-        val seq = positions(input)
-        return seq.count { it == 0 }.toLong()
-    }
+    override fun part1(input: List<String>): Long = positions(input).count { it == 0 }.toLong()
 
     override fun part2(input: List<String>): Long {
-        var zeroCount = 0
+        var zeroCount = 0L
         input.fold(50) { pos, op ->
-            val multiple = if (op[0] == 'L') -1 else 1
+            val direction = if (op[0] == 'L') -1 else 1
             val distance = op.substring(1).toInt()
-            val move = distance * multiple
 
-            val slowcount = generateSequence { multiple }.take(distance).runningFold(pos) { p, m -> (p + m) % 100 }.drop(1).count { it == 0 }
-            zeroCount += slowcount
-            (pos + move) % 100
+            (1..distance).forEach { step ->
+                if ((pos + step * direction).mod(100) == 0) {
+                    zeroCount++
+                }
+            }
+            (pos + distance * direction).mod(100)
         }
-        return zeroCount.toLong()
+        return zeroCount
     }
 }
 

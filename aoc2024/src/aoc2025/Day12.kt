@@ -12,26 +12,21 @@ class Day12 : Day(2025, 12) {
     private val lineParser = Regex("""(\d+)x(\d+): (.*)""")
 
     override fun part1(input: List<String>): Long {
-        val blocks = input.toBlocksOfLines()
-        val presents = blocks.takeWhile { it.first().endsWith(":") }
-            .associate { it.first().dropLast(1).toInt() to it.drop(1) }
-        val problems = blocks.last().map {
-            it.parsedBy(lineParser) {
+        val blocks = input.toBlocksOfLines().toList()
+        val presents = blocks.dropLast(1)
+            .associate { it.first().substringBefore(':').toInt() to it.drop(1) }
+        val presentSizes = presents.mapValues { (_, lines) -> lines.sumOf { line -> line.count { it == '#' } } }
+
+        val problems = blocks.last().map { line ->
+            line.parsedBy(lineParser) {
                 val (w, h, counts) = it.destructured
                 Day12Problem(w.toInt(), h.toInt(), countParser(counts))
             }
         }
-        val presentSizes = presents.mapValues { it.value.sumOf { it.count { c -> c == '#' } } }
+
         return problems.count { p ->
             val totalSize = p.counts.mapIndexed { i, c -> (presentSizes[i] ?: 0) * c }.sum()
-            val maxSize = p.counts.sumOf { it * 9 }
-            if (totalSize > p.w * p.h) {
-                return@count false
-            }
-            if (maxSize < p.w * p.h) {
-                return@count true
-            }
-            return@count true
+            totalSize <= p.w * p.h
         }.toLong()
     }
 

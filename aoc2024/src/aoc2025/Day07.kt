@@ -10,7 +10,7 @@ class Day07 : Day(2025, 7) {
 
         var beams = setOf(start.x)
         var splits = 0L
-        ((start.y + 1)..<manifold.getHeight())
+        ((start.y + 1)..<manifold.height)
             .map { input[it] }
             .forEach { row ->
                 val splitters = beams.filter { row[it] == '^' }.toSet()
@@ -27,19 +27,18 @@ class Day07 : Day(2025, 7) {
         val start = manifold.find('S')
 
         var beams = mapOf(start.x to 1L)
-        ((start.y + 1)..<manifold.getHeight())
-            .map { input[it] }
-            .forEach { row ->
-                val splitters = beams.filterKeys { row[it] == '^' }
-                val newBeams = beams.toMutableMap()
-                newBeams -= splitters.keys.toSet()
-
-                for (split in splitters) {
-                    newBeams.compute(split.key - 1) { _, v -> (v ?: 0) + split.value }
-                    newBeams.compute(split.key + 1) { _, v -> (v ?: 0) + split.value }
+        input.drop(start.y + 1).forEach { row ->
+            val nextBeams = mutableMapOf<Int, Long>()
+            beams.forEach { (x, count) ->
+                if (row[x] == '^') {
+                    nextBeams.merge(x - 1, count, Long::plus)
+                    nextBeams.merge(x + 1, count, Long::plus)
+                } else {
+                    nextBeams.merge(x, count, Long::plus)
                 }
-                beams = newBeams
             }
+            beams = nextBeams
+        }
         return beams.values.sum()
     }
 }

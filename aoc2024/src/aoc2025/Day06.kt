@@ -19,26 +19,25 @@ class Day06 : Day(2025, 6) {
     private fun split(input: List<String>): List<List<String>> {
         val emptyColumns = listOf(-1) + input.first().indices.filter { i ->
             input.all { it[i] == ' ' }
-        } + listOf(input.first().length)
-        return emptyColumns.zipWithNext().map { (s, e) ->
+        } + input.first().length
+
+        return emptyColumns.zipWithNext { s, e ->
             input.map { it.substring(s + 1, e) }
         }
     }
 
-    private fun doOctoMath(input: List<String>, numCreator: (List<String>) -> List<Long>): Long {
-        val sums = split(input)
-        return sums.sumOf { sum ->
-            val operator = sum.last()
+    private fun doOctoMath(input: List<String>, numCreator: (List<String>) -> List<Long>): Long =
+        split(input).sumOf { sum ->
             val numbers = numCreator(sum.dropLast(1))
-            when (operator.trim()) {
+            when (val operator = sum.last().trim()) {
                 "*" -> numbers.product()
                 "+" -> numbers.sum()
                 else -> error("Unknown operator $operator")
             }
         }
-    }
 
-    private fun List<String>.rotate(): List<String> = first().indices.map { i -> this.map { it[i] }.toCharArray().concatToString() }
+    private fun List<String>.rotate(): List<String> =
+        first().indices.map { i -> map { it[i] }.joinToString("") }
 }
 
 fun main() {
