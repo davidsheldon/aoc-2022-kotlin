@@ -86,6 +86,10 @@ fun listOfNumbers(list: String): List<Int> = list.trim().split(',').map { it.tri
 
 fun Iterable<String>.parsedBy(pattern: Regex): Sequence<MatchResult> = parsedBy(pattern) { it }
 
+class ParseRule<R>(val regex: Regex, val builder: (MatchResult) -> R) {
+    fun tryParse(input: String):R? = regex.matchEntire(input)?.let { builder(it) }
+}
+
 fun <R> String.parsedBy(pattern: Regex, onMatch: (MatchResult) -> R): R =
     onMatch(pattern.matchEntire(this) ?: throw IllegalArgumentException(this))
 
