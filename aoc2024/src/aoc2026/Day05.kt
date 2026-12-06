@@ -3,28 +3,14 @@ package aoc2026
 import aoc2024.bfs
 import utils.Day
 
-interface Op {
-    fun apply(n: Long): Long
-}
+typealias Op = (Long) -> Long
 
-data class Number(val num: Int) : Op {
-    override fun apply(n: Long): Long = (n * 10) + num
-}
-data class Mul(val num: Int) : Op {
-    override fun apply(n: Long): Long = n * num
-}
-data class Div(val num: Int) : Op {
-    override fun apply(n: Long): Long = (n / num)
-}
-data class Convert(val from: Char, val to: Char) : Op {
-    override fun apply(n: Long): Long = n.toString(10).replace(from, to).toLong()
-}
-data object Oct: Op {
-    override fun apply(n: Long): Long = n.toString(8).toLong(10)
-}
-data object Bksp: Op {
-    override fun apply(n: Long): Long = n / 10
-}
+// These are needed to capture the variables without breaking the type system
+fun mulOp(scale: Int): Op = { n -> n * scale }
+fun divOp(scale: Int): Op = { n -> n / scale }
+fun numOp(num: Int): Op = { n -> (n * 10) + num }
+fun convertOp(from: Char, to: Char): Op =
+    { n -> n.toString(10).replace(from, to).toLong()}
 
 fun String.asOp(): Op {
     if (!startsWith('[') || !endsWith(']')) {
@@ -32,12 +18,12 @@ fun String.asOp(): Op {
     }
     val instruction = substring(1, length-1)
     return when {
-        instruction == "oct" -> Oct
-        instruction == "bksp" -> Bksp
-        instruction[0] == '*' && instruction[1].isDigit()  -> Mul(instruction.drop(1).toInt())
-        instruction[0] == '/'  && instruction[1].isDigit() -> Div(instruction.drop(1).toInt())
-        instruction.length == 1 && instruction[0].isDigit() -> Number(instruction.toInt())
-        instruction.substring(1,3) == "->" && instruction[0].isDigit() && instruction[3].isDigit() -> Convert(instruction[0], instruction[3])
+        instruction == "oct" -> { n -> n.toString(8).toLong(10) }
+        instruction == "bksp" -> { n -> n / 10 }
+        instruction[0] == '*' && instruction[1].isDigit()  -> mulOp(instruction.drop(1).toInt())
+        instruction[0] == '/'  && instruction[1].isDigit() -> divOp(instruction.drop(1).toInt())
+        instruction.length == 1 && instruction[0].isDigit() -> numOp(instruction.toInt())
+        instruction.substring(1,3) == "->" && instruction[0].isDigit() && instruction[3].isDigit() -> convertOp(instruction[0], instruction[3])
         else -> error("Invalid op: $this")
     }
 
@@ -49,7 +35,7 @@ class Day05 : Day(2026, 5) {
         // calculates too much as equality on pair is on both fields so differentiates on steps
         val reached = bfs(0L to 0) { (target, steps) ->
             if (steps < 3) {
-                ops.asSequence().map { op -> op.apply(target) to steps + 1 }
+                ops.asSequence().map { op -> op(target) to steps + 1 }
             } else {
                 emptySequence()
             }
@@ -60,7 +46,7 @@ class Day05 : Day(2026, 5) {
     override fun part2(input: List<String>): Long {
         val ops = parseOps(input)
         return bfs(0L) {
-            target -> ops.asSequence().map { op -> op.apply(target) }
+            target -> ops.asSequence().map { op -> op(target) }
                                       .filter { it < 10_000 }
 
         }
