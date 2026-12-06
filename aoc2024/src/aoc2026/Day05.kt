@@ -1,6 +1,6 @@
 package aoc2026
 
-import aoc2024.ParseRule
+import aoc2024.bfs
 import utils.Day
 
 interface Op {
@@ -46,37 +46,26 @@ fun String.asOp(): Op {
 class Day05 : Day(2026, 5) {
     override fun part1(input: List<String>): Long {
         val ops = parseOps(input)
-        val reached = dfs(ops) { step, _ -> step >= 3 }
-        return reached.sum()
+        // calculates too much as equality on pair is on both fields so differentiates on steps
+        val reached = bfs(0L to 0) { (target, steps) ->
+            if (steps < 3) {
+                ops.asSequence().map { op -> op.apply(target) to steps + 1 }
+            } else {
+                emptySequence()
+            }
+        }
+        return reached.map { it.first}.distinct().sum()
     }
 
     override fun part2(input: List<String>): Long {
         val ops = parseOps(input)
-        val reached = dfs(ops) { _, frontier -> frontier.isEmpty()}
-        return reached.sum()
-    }
+        return bfs(0L) {
+            target -> ops.asSequence().map { op -> op.apply(target) }
+                                      .filter { it < 10_000 }
 
-    private fun dfs(ops: List<Op>, shouldEnd: (Int, List<Long>) -> Boolean): MutableSet<Long> {
-        val targets = mutableMapOf(0L to 0)
-        var step = 0
-        while (true) {
-            val newKeys = targets.filterValues { it == step }.keys.toList()
-
-            if (shouldEnd(step, newKeys)) break
-            newKeys.forEach { target ->
-                ops.forEach { op ->
-                    val out = op.apply(target)
-                    if (out < 10_000) {
-                        targets.putIfAbsent(out, step + 1)
-                    }
-                }
-            }
-
-            step++
         }
+            .sum()
 
-        val reached = targets.keys
-        return reached
     }
 
     private fun parseOps(input: List<String>) = input[0].split(" ").map { it.asOp() }
