@@ -1,57 +1,165 @@
 package aoc2026
 
-import aoc2024.product
+import aoc2024.parsedBy
+import utils.Coordinates
 import utils.Day
+import utils.mazes.MazeToTarget
 
-class Day06 : Day(2025, 6) {
-    override fun part1(input: List<String>): Long {
-        return doOctoMath(input) {
-            it.map { it.trim().toLong() }
-        }
-    }
+fun <T> intersectAll(sets: Iterable<Set<T>>): Set<T> {
+    return sets.reduce { acc, next -> acc intersect next }
+}
+class Day06 : Day(2026, 6) {
 
-    override fun part2(input: List<String>): Long {
-        return doOctoMath(input) {
-            it.rotate().map { it.trim().toLong() }
-        }
-    }
+    val parseRow = Regex("""(\d+)-((\d+,?)+)""")
+    data class LightNet(val nodes: Set<Int>, val links: Map<Int, Set<Int>>)
 
-    private fun split(input: List<String>): List<List<String>> {
-        val emptyColumns = listOf(-1) + input.first().indices.filter { i ->
-            input.all { it[i] == ' ' }
-        } + input.first().length
-
-        return emptyColumns.zipWithNext { s, e ->
-            input.map { it.substring(s + 1, e) }
-        }
-    }
-
-    private fun doOctoMath(input: List<String>, numCreator: (List<String>) -> List<Long>): Long =
-        split(input).sumOf { sum ->
-            val numbers = numCreator(sum.dropLast(1))
-            when (val operator = sum.last().trim()) {
-                "*" -> numbers.product()
-                "+" -> numbers.sum()
-                else -> error("Unknown operator $operator")
+    fun List<String>.parseLinks(): LightNet {
+        val links = mutableMapOf<Int, MutableSet<Int>>()
+        parsedBy(parseRow).forEach{ match ->
+            val (a, b) = match.destructured
+            val endA = a.toInt()
+            links.putIfAbsent(endA, mutableSetOf())
+            b.split(",").map { it.toInt() }.forEach { endB ->
+                links.putIfAbsent(endB, mutableSetOf())
+                links[endA]!!.add(endB)
+                links[endB]!!.add(endA)
             }
         }
 
-    private fun List<String>.rotate(): List<String> =
-        first().indices.map { i -> map { it[i] }.joinToString("") }
+        return LightNet(links.keys, links.mapValues { it.value.toSet() }.toMap())
+    }
+
+    override fun part1(input: List<String>): Long {
+        val net = input.parseLinks()
+
+        val corners = net.links.filterValues { it.size == 2 }.keys
+        // Middle is the same distance from all corners
+        println("Corners: $corners")
+        val maps = corners.associateWith { corner -> MazeToTarget(corner) { net.links[it]!! } }
+
+        val cornerDistances = corners.first().let { c -> corners.associateWith { d -> maps[c]!!.distances[d]!!  } }
+        val dist = cornerDistances.values.sorted()
+        println("Size ${dist[1] + 1}x${dist[2] + 1}") // is it a square?
+
+        val sets = corners.map { c -> maps[c]!!.distances.filterValues { it == dist[3] / 2 }.keys }
+        val intersected = intersectAll(sets)
+
+        return intersected.first().toLong()
+    }
+
+    override fun part2(input: List<String>): Long {
+        val net = input.parseLinks()
+
+        val corners = net.links.filterValues { it.size == 2 }.keys
+        val edges = net.links.filterValues { it.size == 3 }.keys
+        // Middle is the same distance from all corners
+        println("Corners: $corners")
+        val maps = corners.associateWith { corner -> MazeToTarget(corner) { net.links[it]!! } }
+
+        val cornerDistances = corners.first().let { c -> corners.associateWith { d -> maps[c]!!.distances[d]!!  } }
+        val dist = cornerDistances.values.sorted()
+        val xmax = dist[1]
+        val ymax = dist[2]
+        println("Size ${xmax + 1}x${ymax + 1}")
+        val cornersByDistance = cornerDistances.keys.sortedBy { cornerDistances[it]!! }
+
+        // Given tl in the top left, tr in the top right, and bl in the bottom left, find the coordinates of point A
+        // We're not 0 based. so this doesn't work, 101
+        val expectedPositions = mapOf(
+            1 to Coordinates(47, 30),
+            2 to Coordinates(29, 59),
+            3 to Coordinates(56, 35),
+            )
+        val expectedDistances = expectedPositions.map { (k,v) -> k to v.x + v.y}.toMap()
+        //println(expectedDistances)
+        maps.forEach { (c, maze) ->
+            // println(expectedDistances.keys.associateWith { maze.distances[it] })
+            val diffs = expectedDistances.keys.associateWith { expectedDistances[it]!! - maze.distances[it]!! }
+            fun coordinates(point: Int, adjacent: Int): Coordinates = coordinatesFromDistances(
+                xmax, ymax,
+                maze.distances[point]!!, maps[adjacent]!!.distances[point]!!
+            )
+
+            fun printCoords(point: Int, ad1: Int, ad2: Int) {
+                val pos1 = coordinates(point, ad1)
+                println(
+                    "$pos1, ${expectedPositions[point]!! - pos1}"
+                )
+                val pos2 =
+                    coordinates(point, ad2)
+                println(
+                    "$pos2, ${expectedPositions[point]!! - pos2}"
+                )
+            }
+
+            if (diffs.values.distinct().size == 1) {
+                // We have the right corner for the TL
+                // Find coordinates for 1, find where it needs to be translates,
+                // then find coordinates for 2026,
+                // There's 2 corners X away (the other is 2X away), these are candidates for BL
+                // or just negate teh index into the sorted distances
+                //val opposite = cornersByDistance[cornersByDistance.size - (cornersByDistance.indexOf(c) - 1)]
+                val adjacent = when(cornersByDistance.indexOf(c)) {
+                    0,3 -> listOf(1,2)
+                    1,2 -> listOf(0,3)
+                    else -> error("not 4 corners")
+                }.map { cornersByDistance[it] }
+
+                adjacent.map {ad -> ad to (1..3)
+                    .map { point -> expectedPositions[point]!! - coordinates(point, ad) }
+                    .distinct()
+                }.first {it.second.size == 1}.let { (ad, cs) ->
+                    val offset = cs[0]
+                    println("Offset: $offset")
+                    println("2026: ${coordinates(2026, ad) + cs[0]}")
+                    println("Check point 1: ${coordinates(1, ad) + cs[0]}")
+                }
+//
+//                printCoords(1, adjacent[0], adjacent[1])
+//                printCoords(2, adjacent[0], adjacent[1])
+//                printCoords(3, adjacent[0], adjacent[1])
+            //    printCoords(2026, adjacent[0], adjacent[1])
+
+            }
+            println(maze.distances[2026])
+        }
+
+
+
+
+        return 1L
+    }
+
+    fun coordinatesFromDistances(
+        width: Int, height: Int,
+        tlDistance: Int,
+        blDistance: Int
+    ): Coordinates {
+        // The distance from the tl + bl = height + 2 * x
+        // x = (tl + bl - height)/2
+        val x = (tlDistance + blDistance - height)/2
+        val y = tlDistance - x
+        return Coordinates(x, y)
+    }
+
+
 }
 
 fun main() {
     val day = Day06()
     val testInput = """
-123 328  51 64 
- 45 64  387 23 
-  6 98  215 314
-*   +   *   +  """.trimIndent().split("\n")
+7-8
+6-9,8
+1-4,6
+5-7,6,2
+9-2,4
+3-1
+8-3""".trimIndent().split("\n")
 
     val testValue = day.part1(testInput)
     println("Test Part 1: $testValue")
-    check(testValue == 4277556L)
-    println("Test Part 2: ${day.part2(testInput)}")
+    check(testValue == 6L)
+//    println("Test Part 2: ${day.part2(testInput)}")
 
     day.run()
 }
