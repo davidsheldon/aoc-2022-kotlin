@@ -1,9 +1,11 @@
 package aoc2026
 
 import aoc2024.parsedBy
-import utils.ArrayAsSurface
 import utils.Coordinates
 import utils.Day
+import utils.Equation2D
+import utils.EquationSolver
+import utils.Rational
 import utils.toCoordinates
 
 private sealed class Descriptions {
@@ -19,7 +21,7 @@ class Day07 : Day(2026, 7) {
         val instructions = parseInstructions(input)
         println(instructions["SHOVEL"])
 
-        return Locations(instructions).locationOf("SHOVEL")
+        return Locations(instructions.mapValues { (_,v) -> v.last() }).locationOf("SHOVEL")
     }
 
     private class Locations(val instructions: Map<String, Descriptions>) {
@@ -39,9 +41,8 @@ class Day07 : Day(2026, 7) {
 
     }
 
-    private fun parseInstructions(input: List<String>): Map<String, Descriptions> = input.parsedBy(parser) {
+    private fun parseInstructions(input: List<String>): Map<String, List<Descriptions>> = input.parsedBy(parser) {
         val groups = it.groupValues
-        //println("Part 1 $groups")
         groups[1] to
                 when {
                     groups[3].isNotEmpty() -> {
@@ -57,12 +58,57 @@ class Day07 : Day(2026, 7) {
                     }
                 }
 
-    }.toMap()
+    }.groupBy({ it.first }, { it.second })
+
+
 
     override fun part2(input: List<String>): Coordinates {
         val instructions = parseInstructions(input)
+        // Alphabetical, but with target last - solver doesn't back propagate
+        val target = "X"
+        // Find all names
+        val names = (instructions.keys + instructions.values.flatten().flatMap {
+            when (it) {
+                is Descriptions.Fixed -> emptyList()
+                is Descriptions.Delta -> listOf(it.from)
+                is Descriptions.Between -> listOf(it.a, it.b)
+            }
+        }).filter { it != target }.sorted() + target
+        val indices = names.withIndex().associate { it.value to it.index }
+        val solver = EquationSolver()
 
-        return Locations(instructions).locationOf("X")
+        // Expand all of the descriptions for a given name to separate clues/equations
+        val clues = instructions.flatMap { (name, descriptions) -> descriptions.map { name to it } }
+        clues.forEach { (name, description) ->
+            val equation = Equation2D()
+            fun with(variable: String, coefficient: Int) =
+                equation.add(indices[variable]!!, Rational(coefficient))
+
+            when (description) {
+                is Descriptions.Fixed -> {
+                    // Fixed -> loc = 1 * name
+                    with(name, 1)
+                    equation.setResult(description.loc)
+                }
+
+                is Descriptions.Delta -> {
+                    // Delta -> delta = 1 * name - 1 * from
+                    with(name, 1)
+                    with(description.from, -1)
+                    equation.setResult(description.delta)
+                }
+
+                is Descriptions.Between -> {
+                    // Between -> name = a + b / 2  ->  2 * name - a  - b = 0
+                    with(name, 2)
+                    with(description.a, -1)
+                    with(description.b, -1)
+                }
+            }
+            solver.add(equation)
+        }
+        val result = solver.result(indices.getValue(target)) ?: error("X is not uniquely determined")
+        return Coordinates(result.x.toIntExact(), result.y.toIntExact())
     }
 }
 

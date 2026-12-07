@@ -2,6 +2,7 @@ package utils
 
 import aoc2024.listOfNumbers
 import aoc2024.takeWhilePlusOne
+import java.math.BigInteger
 import java.util.function.Predicate
 import kotlin.math.absoluteValue
 import kotlin.math.max
@@ -25,6 +26,8 @@ fun gcd(a: Int, b: Int): Int {
     return num1
 }
 
+fun gcdViaJava(a: Long, b: Long): Long = BigInteger.valueOf(a).gcd(BigInteger.valueOf(b)).toLong()
+
 data class Coordinates(val x: Int = 0, val y : Int = 0): Comparable<Coordinates> {
     fun dY(delta : Int) = copy(y = y + delta)
     fun dX(delta : Int) = copy(x = x + delta)
@@ -35,6 +38,7 @@ data class Coordinates(val x: Int = 0, val y : Int = 0): Comparable<Coordinates>
     operator fun minus(other: Coordinates) = Coordinates(x - other.x, y - other.y)
     operator fun plus(other: Coordinates) = Coordinates(x + other.x, y + other.y)
     operator fun div(other: Int) = Coordinates(x / other, y / other)
+    operator fun times(other: Int) = Coordinates(x * other, y * other)
     fun sign() = Coordinates(x.sign, y.sign)
     fun normalise(): Coordinates {
         val divisor = gcd(x, y)
@@ -103,6 +107,7 @@ data class Coordinates(val x: Int = 0, val y : Int = 0): Comparable<Coordinates>
     fun rotate90() = Coordinates(y, -x)
 
     override fun compareTo(other: Coordinates): Int = compareBy(Coordinates::y, Coordinates::x).compare(this, other)
+    fun reverse() = Coordinates(-x, -y)
 
 }
 
