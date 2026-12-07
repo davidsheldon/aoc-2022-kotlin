@@ -47,7 +47,7 @@ class Day06 : Day(2026, 6) {
         return intersected.first().toLong()
     }
 
-    override fun part2(input: List<String>): Long {
+    override fun part2(input: List<String>): Coordinates {
         val net = input.parseLinks()
 
         val corners = net.links.filterValues { it.size == 2 }.keys
@@ -111,8 +111,10 @@ class Day06 : Day(2026, 6) {
                 }.first {it.second.size == 1}.let { (ad, cs) ->
                     val offset = cs[0]
                     println("Offset: $offset")
-                    println("2026: ${coordinates(2026, ad) + cs[0]}")
+                    val coord2026 = coordinates(2026, ad) + cs[0]
+                    println("2026: $coord2026")
                     println("Check point 1: ${coordinates(1, ad) + cs[0]}")
+                    return coord2026
                 }
 //
 //                printCoords(1, adjacent[0], adjacent[1])
@@ -127,7 +129,7 @@ class Day06 : Day(2026, 6) {
 
 
 
-        return 1L
+        return Coordinates(-1,-1)
     }
 
     fun coordinatesFromDistances(

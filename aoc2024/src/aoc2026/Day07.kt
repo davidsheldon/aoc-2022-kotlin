@@ -1,72 +1,87 @@
 package aoc2026
 
+import aoc2024.parsedBy
 import utils.ArrayAsSurface
+import utils.Coordinates
 import utils.Day
+import utils.toCoordinates
 
-class Day07 : Day(2025, 7) {
-    override fun part1(input: List<String>): Long {
-        val manifold = ArrayAsSurface(input)
-        val start = manifold.find('S')
+private sealed class Descriptions {
+    data class Fixed(val loc: Coordinates) : Descriptions()
+    data class Delta(val delta: Coordinates, val from: String) : Descriptions()
+    data class Between(val a: String, val b: String) : Descriptions()
+}
 
-        var beams = setOf(start.x)
-        var splits = 0L
-        ((start.y + 1)..<manifold.height)
-            .map { input[it] }
-            .forEach { row ->
-                val splitters = beams.filter { row[it] == '^' }.toSet()
-                splits += splitters.size
-                beams = (beams - splitters) +
-                        (splitters.map { it - 1 }) +
-                        (splitters.map { it + 1 })
-            }
-        return splits
+val parser = Regex("""(\w+) is ((at (\S+))|((\S+) from (\w+))|(between (\w+) and (\w+)))""")
+
+class Day07 : Day(2026, 7) {
+    override fun part1(input: List<String>): Coordinates {
+        val instructions = parseInstructions(input)
+        println(instructions["SHOVEL"])
+
+        return Locations(instructions).locationOf("SHOVEL")
     }
 
-    override fun part2(input: List<String>): Long {
-        val manifold = ArrayAsSurface(input)
-        val start = manifold.find('S')
+    private class Locations(val instructions: Map<String, Descriptions>) {
+        val locationCache = mutableMapOf<String, Coordinates>()
 
-        var beams = mapOf(start.x to 1L)
-        input.drop(start.y + 1).forEach { row ->
-            val nextBeams = mutableMapOf<Int, Long>()
-            beams.forEach { (x, count) ->
-                if (row[x] == '^') {
-                    nextBeams.merge(x - 1, count, Long::plus)
-                    nextBeams.merge(x + 1, count, Long::plus)
-                } else {
-                    nextBeams.merge(x, count, Long::plus)
-                }
+        fun locationOf(item: String): Coordinates {
+            if (locationCache.containsKey(item)) { return locationCache[item]!! }
+            val desc = instructions[item] ?: error("Can't find item $item")
+            val loc = when (desc) {
+                is Descriptions.Fixed -> desc.loc
+                is Descriptions.Delta -> desc.delta + locationOf(desc.from)
+                is Descriptions.Between -> (locationOf(desc.a) + locationOf(desc.b)) / 2
             }
-            beams = nextBeams
+            locationCache[item] = loc
+            return loc
         }
-        return beams.values.sum()
+
+    }
+
+    private fun parseInstructions(input: List<String>): Map<String, Descriptions> = input.parsedBy(parser) {
+        val groups = it.groupValues
+        //println("Part 1 $groups")
+        groups[1] to
+                when {
+                    groups[3].isNotEmpty() -> {
+                        Descriptions.Fixed(groups[4].toCoordinates())
+                    }
+
+                    groups[5].isNotEmpty() -> {
+                        Descriptions.Delta(groups[6].toCoordinates(), groups[7])
+                    }
+
+                    else -> {
+                        Descriptions.Between(groups[9], groups[10])
+                    }
+                }
+
+    }.toMap()
+
+    override fun part2(input: List<String>): Coordinates {
+        val instructions = parseInstructions(input)
+
+        return Locations(instructions).locationOf("X")
     }
 }
 
 fun main() {
     val day = Day07()
     val testInput = """
-.......S.......
-...............
-.......^.......
-...............
-......^.^......
-...............
-.....^.^.^.....
-...............
-....^.^...^....
-...............
-...^.^...^.^...
-...............
-..^...^.....^..
-...............
-.^.^.^.^.^...^.
-...............""".trimIndent().split("\n")
+A is at 10606,13707
+B is +17,-161 from A
+C is -91,+60 from D
+E is at 10379,13888
+G is +0,-0 from H
+SHOVEL is between F and C
+F is at 9960,13817
+D is between E and B""".trimIndent().split("\n")
 
     val testValue = day.part1(testInput)
     println("Test Part 1: $testValue")
-    check(testValue == 21L)
-    println("Test Part 2: ${day.part2(testInput)}")
+    check(testValue == Coordinates(10185,13797))
+    //println("Test Part 2: ${day.part2(testInput)}")
 
     day.run()
 }

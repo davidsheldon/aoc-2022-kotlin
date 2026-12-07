@@ -34,6 +34,7 @@ data class Coordinates(val x: Int = 0, val y : Int = 0): Comparable<Coordinates>
 
     operator fun minus(other: Coordinates) = Coordinates(x - other.x, y - other.y)
     operator fun plus(other: Coordinates) = Coordinates(x + other.x, y + other.y)
+    operator fun div(other: Int) = Coordinates(x / other, y / other)
     fun sign() = Coordinates(x.sign, y.sign)
     fun normalise(): Coordinates {
         val divisor = gcd(x, y)
