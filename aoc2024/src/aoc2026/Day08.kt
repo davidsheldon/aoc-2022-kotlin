@@ -5,85 +5,69 @@ import aoc2024.product
 import utils.Day
 import utils.Point3d
 import utils.toPoint3d
+import java.math.BigInteger
 
-class Day08 : Day(2025, 8) {
-    override fun part1(input: List<String>): Long {
-        return part1(input, 1000)
-    }
-
-    fun part1(input: List<String>, jointCount: Int): Long {
-        val (points, allJoints) = parse(input)
-        val joints = allJoints.take(jointCount).map { it.key }
-
-        val clusters = DisjointSets<Point3d>()
-        clusters.addAll(points)
-
-        joints.forEach {
-            clusters.merge(it.first, it.second)
+class Day08 : Day(2026, 8) {
+    override fun part1(input: List<String>): String {
+        val (seed, startS, lengthS) = input.map { it.split(": ").last() }
+        val start = startS.toInt()
+        val length = lengthS.toInt()
+        val superSecret = StringBuilder(seed)
+        var step = 1
+        while(superSecret.length < start + length) {
+            superSecret.append(superSecret.substring(step - 1, (2 * step) - 1).reversed())
+            //println(superSecret)
+            //println("$step: ${superSecret.length - seed.length}")
+            step += 1
         }
-        return clusters.toSets().map { it.size.toLong() }.sorted().takeLast(3).product()
+        return superSecret.substring(start - 1, start + length - 1).toString()
     }
 
-    override fun part2(input: List<String>): Long {
-        val (points, allJoints) = parse(input)
+    fun stepAndOffset(x: Long): Pair<Long, Long> {
+        // Finds the last triangle number <= x, that's the step
+        // n = floor((sqrt(8X + 1) - 1) / 2)
+        val n = BigInteger.valueOf(x)
+            .multiply(BigInteger.valueOf(8L))
+            .add(BigInteger.ONE)
+            .sqrt()
+            .subtract(BigInteger.ONE)
+            .divide(BigInteger.TWO)
+        val triangle = n.multiply(n.add(BigInteger.ONE)).divide(BigInteger.TWO)
+        return n.toLong() + 1 to x - triangle.toLong()
+    }
 
-        val clusters = DisjointSets<Point3d>()
-        clusters.addAll(points)
+    override fun part2(input: List<String>): String {
+        val (seed, startS, lengthS) = input.map { it.split(": ").last() }
+        val start = startS.toLong() + 100_000_000_000_000
+        val length = lengthS.toInt()
 
-        allJoints.map { it.key }.forEach {
-            if (clusters.merge(it.first, it.second)) {
-                if (clusters.toSets().size == 1) {
-                    return it.first.x.toLong() * it.second.x
-                }
-            }
+        // Appended length after step N is n(n+1)/2
+        val seedLength = seed.length
+
+
+        fun charAt(index: Long): Char {
+            if (index < seedLength) return seed[index.toInt()]
+            val (step, offset) = stepAndOffset(index - seedLength)
+            return charAt(2 * step - 2 - offset)
         }
-        return -1L
+
+
+        val password = (start until start + length).map { charAt(it - 1) }.joinToString("")
+        return password
     }
 
-    private fun Int.square(): Long = this.toLong() * this
-
-    private fun distance(a: Point3d, b: Point3d): Long =
-        (a.x - b.x).square() + (a.y - b.y).square() + (a.z - b.z).square()
-
-    private fun parse(input: List<String>): Pair<List<Point3d>, List<Map.Entry<Pair<Point3d, Point3d>, Long>>> {
-        val points = input.map { it.toPoint3d() }
-        val distances = points.indices.flatMap { a ->
-            (a + 1 until points.size).map { b ->
-                (points[a] to points[b]) to distance(points[a], points[b])
-            }
-        }.toMap()
-
-        return points to distances.entries.sortedBy { it.value }
-    }
 }
 
 fun main() {
     val day = Day08()
     val testInput = """
-162,817,812
-57,618,57
-906,360,560
-592,479,940
-352,342,300
-466,668,158
-542,29,236
-431,825,988
-739,650,466
-52,470,668
-216,146,977
-819,987,18
-117,168,530
-805,96,715
-346,949,466
-970,615,88
-941,993,340
-862,61,35
-984,92,344
-425,690,689""".trimIndent().split("\n")
+Seed: abcde
+Password start: 60
+Password length: 8""".trimIndent().split("\n")
 
-    val testValue = day.part1(testInput, 10)
+    val testValue = day.part1(testInput)
     println("Test Part 1: $testValue")
-    check(testValue == 40L)
+    check(testValue == "dceacbed")
     println("Test Part 2: ${day.part2(testInput)}")
 
     day.run()
