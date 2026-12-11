@@ -1,78 +1,48 @@
 package aoc2026
 
+import aoc2024.parsedBy
 import utils.Day
 
-class Day11 : Day(2025, 11) {
+class Day11 : Day(2026, 11) {
     override fun part1(input: List<String>): Long {
-        val links = input.associate {
-            val nodes = it.split(':', ' ').filter { s -> s.isNotEmpty() }
-            nodes.first() to nodes.drop(1)
+        val acc = input.fold(2026L) { acc, line ->
+            val (left, op, value, ifClause, comp, operand) = line.parsedBy("acc = (\\S+) ([-+]) (\\S+)( if acc ([<>]) (\\S+))?".toRegex()) {it.destructured}
+            if (ifClause != "" && (comp == "<" && operand.toLong() <= acc) || (comp == ">" && operand.toLong() >= acc)) {
+                acc
+            } else when(op) {
+                "-" -> left.toLong() - acc
+                "+" -> acc + value.toLong()
+                else -> error("Unknown op: $op")
+            }
         }
-        return waysFrom(links, "you", "out")
+        return acc
     }
 
     override fun part2(input: List<String>): Long {
-        val links = input.associate {
-            val nodes = it.split(':', ' ').filter { s -> s.isNotEmpty() }
-            nodes.first() to nodes.drop(1)
-        }
-
-        val svr_dac = waysFrom(links, "svr", "dac", "fft")
-        val svr_fft = waysFrom(links, "svr", "fft", "dac")
-        val dac_fft = waysFrom(links, "dac", "fft", "out")
-        val fft_dac = waysFrom(links, "fft", "dac", "out")
-        val dac_out = waysFrom(links, "dac", "out", "fft")
-        val fft_out = waysFrom(links, "fft", "out", "dac")
-
-        return (svr_dac * dac_fft * fft_out) + (svr_fft * fft_dac * dac_out)
-    }
-
-    private fun waysFrom(
-        links: Map<String, List<String>>,
-        start: String,
-        end: String,
-        exclude: String? = null,
-        cache: MutableMap<String, Long> = mutableMapOf()
-    ): Long {
-        if (start == end) return 1
-        if (start == exclude) return 0
-        cache[start]?.let { return it }
-        return (links[start]?.sumOf { waysFrom(links, it, end, exclude, cache) } ?: 0L)
-            .also { cache[start] = it }
+        return -1
     }
 }
 
 fun main() {
     val day = Day11()
-    val testInput = """aaa: you hhh
-you: bbb ccc
-bbb: ddd eee
-ccc: ddd eee fff
-ddd: ggg
-eee: out
-fff: out
-ggg: out
-hhh: ccc fff iii
-iii: out""".trimIndent().split("\n")
+    val testInput = """acc = acc + 48 if acc < 460
+acc = 1538 - acc
+acc = 2109 - acc if acc > 1055
+acc = acc + 513
+acc = acc + -8 if acc > 1554
+acc = 3937 - acc
+acc = 4773 - acc if acc > 2385
+acc = acc + 1 if acc > 2380
+acc = 4765 - acc if acc < 2382
+acc = acc + -1 if acc < 2384
+acc = 4769 - acc if acc < 2385
+acc = acc + -359""".trimIndent().split("\n")
 
     val testValue = day.part1(testInput)
     println("Test Part 1: $testValue")
-    check(testValue == 5L)
+    check(testValue == 3545L)
 
-    val testInput2 = """svr: aaa bbb
-aaa: fft
-fft: ccc
-bbb: tty
-tty: ccc
-ccc: ddd eee
-ddd: hub
-hub: fff
-eee: dac
-dac: fff
-fff: ggg hhh
-ggg: out
-hhh: out""".trimIndent().split("\n")
-    println("Test Part 2: ${day.part2(testInput2)}")
+    println("Test Part 2: ${day.part2(testInput)}")
 
     day.run()
 }

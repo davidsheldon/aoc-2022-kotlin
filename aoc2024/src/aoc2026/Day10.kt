@@ -22,7 +22,7 @@ class RobotMaze(points: List<String>) : ArrayAsSurface(points) {
     val shelters = findAll { it == 'S' }.toList()
 }
 
-data class State(val robots: List<Coordinates>, val steps: Int) {
+data class State(val robots: List<Coordinates>, val steps: Int, val estimate: Int) {
 }
 
 class Day10 : Day(2026, 10) {
@@ -86,11 +86,11 @@ class Day10 : Day(2026, 10) {
             robot.distanceTo(shelter)
         }
 
-        val queue = PriorityQueue<State>(100, compareBy<State> { it.steps + heuristic(it.robots) }.thenBy { it.steps })
+        val queue = PriorityQueue<State>(100, compareBy<State> { it.estimate }.thenBy { it.steps })
         // Keeps track of the smallest steps to this state, and what we've seen.
         val bestSteps = mutableMapOf<List<Coordinates>, Int>()
 
-        queue.add(State(starts, 0))
+        queue.add(State(starts, 0, heuristic(starts)))
         bestSteps[starts] = 0
         return sequence {
             while (!queue.isEmpty()) {
@@ -100,18 +100,18 @@ class Day10 : Day(2026, 10) {
                     yield(pos)
 
                     // for each move, apply to all robots
-                    val nexts = listOf(N, S, E, W).map { dir ->
+                    listOf(N, S, E, W).map { dir ->
                         robots.map { r ->
                             val newPos = r.move(dir)
                             if (newPos in robots || maze.at(newPos) == '#') r else newPos
                         }
-                    }.map { State(it,  steps + 1) }
-                    nexts.forEach { next ->
-                        if (next.robots != robots && next.steps < (bestSteps[next.robots] ?: Int.MAX_VALUE)) {
+                    }.filter { it != robots && ((steps + 1) < (bestSteps[it] ?: Int.MAX_VALUE)) }
+                        .map { State(it,  steps + 1, steps + heuristic(it)) }
+                        .forEach { next ->
                             bestSteps[next.robots] = next.steps
                             queue.add(next)
                         }
-                    }
+
                 }
             }
         }.first { (robots, _) -> robots.all { it in ends } }.steps.toLong()
