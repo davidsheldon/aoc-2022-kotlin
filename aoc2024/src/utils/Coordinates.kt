@@ -164,8 +164,21 @@ data object W: Direction(){
 }
 
 enum class CompassPoint {
-    N,NE,E,SE,S,SW,W,NW
+    N,NE,E,SE,S,SW,W,NW;
+    fun opposite() = when(this) {
+        N -> S
+        S -> N
+        E -> W
+        W -> E
+        NE -> SW
+        NW -> SE
+        SE -> NW
+        SW -> NE
+    }
 }
+
+
+val cardinals = setOf(CompassPoint.N,CompassPoint.S,CompassPoint.E,CompassPoint.W)
 
 
 data class Point3d(val x: Int, val y: Int, val z: Int) {
@@ -225,7 +238,7 @@ open class ArrayAsSurface(val points: List<String>) {
     fun row(y: Int) = points[0].indices.asSequence().map { x -> Coordinates(x,y)}
     fun rows() = points.indices.asSequence().map { y -> row(y) }
 
-    fun indexed(): Sequence<Pair<Coordinates, Char>> =
+    open fun indexed(): Sequence<Pair<Coordinates, Char>> =
         points.asSequence().flatMapIndexed { y, row ->
             row.asSequence().mapIndexed { x: Int, c: Char ->  Coordinates(x,y) to c}
         }
